@@ -44,7 +44,7 @@
          dengan situs utama (t4nos.t4nlabs.web.id) agar entitas Google
          tergabung antar-subdomain.
          Catatan: SearchAction (sitelinks search box) BELUM dipasang —
-         state pencarian belum disinkronkan ke URL hash oleh script.js.
+         state pencarian belum disinkronkan ke URL hash oleh main.js.
          Aktifkan setelah router mendukung mis. #packages?q=... -->
     <script type="application/ld+json">
     {
@@ -198,7 +198,7 @@
                                 <th>Description</th>
                             </tr>
                         </thead>
-                        <tbody><!-- Diisi oleh script.js --></tbody>
+                        <tbody><!-- Diisi oleh main.js --></tbody>
                     </table>
                 </div>
             </section>
@@ -219,13 +219,13 @@
                     </div>
                 </div>
 
-                <!-- Tombol kategori di-generate OTOMATIS oleh script.js dari
+                <!-- Tombol kategori di-generate OTOMATIS oleh main.js dari
                      data packages.json — menambah kategori baru di repo tidak
                      perlu mengedit HTML/JS lagi. -->
                 <div class="category-filters" id="category-filters" role="group"
                      aria-label="Filter by category"></div>
                 <!-- BARU: baris filter arsitektur (di bawah kategori) — tombol
-                     di-generate script.js (archsCategory) dari field "archs"
+                     di-generate main.js (archsCategory) dari field "archs"
                      packages.json; state filter disimpan di app.selectedArch -->
                 <div class="archs" id="archs" role="group"
                      aria-label="Filter by architecture"></div>
@@ -240,13 +240,13 @@
                             <th class="col-cat">Category</th>
                             <th>Description</th>
                             <!-- BARU: kolom daftar arsitektur (badge per paket,
-                                 dirender script.js dari field "archs") —
+                                 dirender main.js dari field "archs") —
                                  disembunyikan otomatis di layar <= 768px,
                                  info lengkap tetap ada di halaman detail -->
                             <th class="col-archs">Architectures</th>
                         </tr>
                     </thead>
-                    <tbody><!-- Diisi oleh script.js --></tbody>
+                    <tbody><!-- Diisi oleh main.js --></tbody>
                 </table>
             </div>
 
@@ -255,7 +255,7 @@
                  adalah HTML tidak valid dan membingungkan crawler. -->
 
             <!-- BARU: Paginasi — tombol halaman di-generate otomatis oleh
-                 script.js (renderPagination). Disembunyikan bila hasil
+                 main.js (renderPagination). Disembunyikan bila hasil
                  hanya 1 halaman. -->
             <div id="pagination" class="pagination"></div>
 
@@ -268,12 +268,12 @@
         <!-- ================= PACKAGE DETAIL VIEW ================= -->
         <div id="view-detail" class="hidden">
             <!-- FIX: inline style & onclick → class .btn-back + data-action
-                 (ditangani event delegation di script.js) -->
+                 (ditangani event delegation di main.js) -->
             <button class="btn btn-outline btn-back" data-action="back" type="button">
                 <i class="ph ph-arrow-left" aria-hidden="true"></i> Return to List
             </button>
 
-            <div id="detail-content"><!-- Diisi oleh script.js --></div>
+            <div id="detail-content"><!-- Diisi oleh main.js --></div>
         </div>
 
     </main>
@@ -293,6 +293,6 @@
         </div>
     </footer>
 
-    <script src="assets/script.js"></script>
+    <script src="assets/main.js"></script>
 </body>
 </html>

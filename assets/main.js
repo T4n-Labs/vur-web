@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================================================================
- * VUR — assets/script.js
+ * VUR — assets/main.js
  * ============================================================================
  * CATATAN MAINTENANCE (baca dulu sebelum mengubah):
  *
@@ -29,7 +29,10 @@
  *                                 //         list + tabel di halaman detail)
  *         "maintainer": "...",    // opsional — tampil di meta detail
  *         "distributor": "...",   // opsional — tampil di samping maintainer
- *         "homepage": "..."       // opsional (belum ditampilkan di UI)
+ *         "homepage": "...",      // opsional (belum ditampilkan di UI)
+ *         "hostmakedepends": [],  // BARU — daftar host-makedepends (tabel detail)
+ *         "makedepends": [],      // BARU — daftar makedepends    (tabel detail)
+ *         "depends": []           // BARU — daftar runtime depends  (tabel detail)
  *       }
  *     ]
  *     Urutan array dianggap "terbaru dulu" (paket teratas = terbaru).
@@ -51,6 +54,13 @@
  *     Syarat HTML: wajib ada <div id="pagination"></div> di view-packages
  *     (lihat index.html). Paginasi otomatis disembunyikan bila hasil
  *     hanya 1 halaman atau kosong.
+ *
+ *  6) DAFTAR ARSITEKTUR DISENTERAL (KNOWN_ARCHS)
+ *     Tabel "Supported Architectures" di halaman detail sekarang menampilkan
+ *     SEMUA arsitektur yang dikenal Void Linux — bukan hanya yang didukung
+ *     paket. Arch yang TIDAK ada di pkg.archs tetap muncul dengan tanda "x"
+ *     (Not Supported), sehingga pengguna langsung tahu arch mana yang
+ *     diabaikan, alih-alih membayangkan "mungkin tak didukung".
  * ========================================================================== */
 
 /* ---------------------------------------------------------------------------
@@ -72,6 +82,24 @@ const LIST_CONFIG = {
   homeLimit: 10, // Home "Latest Package": 10 paket terakhir
   perPage: 20, // Package Index: 20 paket per halaman (semua filter)
 };
+
+/* ---------------------------------------------------------------------------
+ * DAFTAR ARSITEKTUR YANG DIKENAL Void Linux (xbps-src).
+ * Dipakai oleh renderArchsTable() untuk menampilkan baris "Not Supported (x)"
+ * pada arch yang tidak ada di pkg.archs. Urutan di sini = urutan tampil di
+ * tabel detail. Tambah/hapus arch di sini saja bila perlu.
+ * ------------------------------------------------------------------------- */
+const KNOWN_ARCHS = [
+  "x86_64",
+  "x86_64-musl",
+  "i686",
+  "aarch64",
+  "aarch64-musl",
+  "armv7l",
+  "armv7l-musl",
+  "armv6l",
+  "armv6l-musl",
+];
 
 /* Bangun semua URL yang dibutuhkan aplikasi dari REPO_CONFIG. */
 function buildRepoUrls(cfg) {
@@ -568,22 +596,49 @@ const app = {
     return `${this.urls.tree}/${segments.join("/")}`;
   },
 
-  /* BARU: tabel "Supported Architectures" untuk view detail — tampil
-   * berdampingan dengan Description (grid 2 kolom, lihat .detail-info-grid). */
+  /* BARU: tabel "Supported Architectures" untuk view detail.
+   *
+   * PERUBAHAN: dulu hanya arch yang ADA di pkg.archs yang ditampilkan.
+   * Sekarang SEMUA arch di KNOWN_ARCHS ditampilkan — yang didukung paket
+   * diberi tanda centang hijau "Supported", yang TIDAK didukung diberi
+   * tanda silang "x Not Supported" (class .arch-status--no). Tujuannya
+   * agar pengguna langsung tahu arch mana yang sengaja diabaikan paket,
+   * alih-alih membayangkan "mungkin saja didukung, cuma tidak tercatat".
+   *
+   * Catatan: bila pkg.archs kosong/null, semua arch dianggap "Not
+   * Supported" — kondisi ini biasanya berarti data rusak; pengguna tetap
+   * melihat tabel lengkap, bukan pesan "not available" yang menyembunyikan
+   * informasi.
+   *
+   * Selain itu, arch yang ADA di pkg.archs tetapi TIDAK ada di KNOWN_ARCHS
+   * (mis. nama arch typo / arch eksotis) ditambahkan di bagian bawah agar
+   * tidak hilang — diberi status "Supported" karena memang dinyatakan di
+   * template. */
   renderArchsTable: function (pkg) {
-    const archs = Array.isArray(pkg.archs) ? pkg.archs : [];
-    if (archs.length === 0) {
-      return '<p class="detail-desc">Architecture information not available.</p>';
-    }
-    const rows = archs
-      .map(
-        (a) => `
+    const supported = Array.isArray(pkg.archs) ? pkg.archs : [];
+    const supportedSet = new Set(supported);
+
+    // Gabungkan KNOWN_ARCHS + arch tambahan dari pkg.archs yang tidak
+    // tercantum di KNOWN_ARCHS (jaga-jaga ada arch baru di repo).
+    const extra = supported.filter((a) => !KNOWN_ARCHS.includes(a));
+    const allArchs = extra.length > 0 ? [...KNOWN_ARCHS, ...extra] : KNOWN_ARCHS;
+
+    const rows = allArchs
+      .map((a) => {
+        const ok = supportedSet.has(a);
+        const icon = ok ? "ph-check-circle" : "ph-x-circle";
+        const label = ok ? "Supported" : "Not Supported";
+        const cls = ok
+          ? "arch-status arch-status--yes"
+          : "arch-status arch-status--no";
+        return `
                     <tr>
                         <td class="arch-name">${escapeHtml(a)}</td>
-                        <td class="arch-status"><i class="ph ph-check-circle" aria-hidden="true"></i> Supported</td>
-                    </tr>`,
-      )
+                        <td class="${cls}"><i class="ph ${icon}" aria-hidden="true"></i> ${label}</td>
+                    </tr>`;
+      })
       .join("");
+
     return `
                     <div class="table-container archs-table-container">
                         <table class="archs-table">
@@ -591,6 +646,52 @@ const app = {
                                 <tr>
                                     <th>Architecture</th>
                                     <th>Support</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>`;
+  },
+
+  /* BARU: tabel daftar dependency (depends / hostmakedepends / makedepends)
+   * untuk view detail. Setiap kategori menjadi satu baris dengan daftar
+   * paket sebagai badge pill (font mono). Kategori yang kosong tetap
+   * ditampilkan sebagai "None" agar layout tabel konsisten & jelas bahwa
+   * memang tidak ada, bukan data hilang. */
+  renderDepsTable: function (pkg) {
+    const norm = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+    const sections = [
+      { key: "hostmakedepends", label: "hostmakedepends", list: norm(pkg.hostmakedepends) },
+      { key: "makedepends", label: "makedepends", list: norm(pkg.makedepends) },
+      { key: "depends", label: "depends", list: norm(pkg.depends) },
+    ];
+
+    const rows = sections
+      .map((s) => {
+        const cell =
+          s.list.length === 0
+            ? '<span class="dep-none">None</span>'
+            : s.list
+                .map(
+                  (d) =>
+                    `<span class="dep-badge">${escapeHtml(d)}</span>`,
+                )
+                .join("");
+        return `
+                    <tr>
+                        <td class="dep-name">${escapeHtml(s.label)}</td>
+                        <td class="dep-list">${cell}</td>
+                    </tr>`;
+      })
+      .join("");
+
+    return `
+                    <div class="table-container deps-table-container">
+                        <table class="deps-table">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Packages</th>
                                 </tr>
                             </thead>
                             <tbody>${rows}</tbody>
@@ -665,6 +766,11 @@ const app = {
             </div>
 
             <div class="detail-section">
+                <h2>Dependencies</h2>
+                ${this.renderDepsTable(pkg)}
+            </div>
+
+            <div class="detail-section">
                 <h2>Installation Instructions</h2>
                 <p class="install-note">Option 1 — build the package from source using xbps-src.</p>
                 <div class="code-block">
@@ -685,6 +791,7 @@ const app = {
 
     view.classList.remove("hidden");
   },
+
 
   /* ======================= ERROR & CLIPBOARD ======================= */
 
@@ -748,4 +855,4 @@ const app = {
 document.addEventListener("DOMContentLoaded", () => app.init());
 
 // Diekspos global HANYA untuk memudahkan debugging dari console (opsional).
-window.app = app;
+window.app = app; 

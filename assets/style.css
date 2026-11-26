@@ -22,6 +22,8 @@
   --text-muted: #a3a3a3;
   --border: #333333;
   --danger: #ff6b6b; /* status error (view gagal load) */
+  --success: #478061; /* status didukung (tabel archs) */
+  --fail: #ff6b6b; /* status tidak didukung (tabel archs) */
   --font-ui: "Inter", sans-serif;
   --font-code: "JetBrains Mono", monospace;
   --radius: 8px;
@@ -762,13 +764,25 @@ footer {
 }
 
 .archs-table .arch-status {
-  color: var(--primary);
   white-space: nowrap;
 }
 
 .archs-table .arch-status i {
   margin-right: 4px;
   vertical-align: -2px;
+}
+
+/* BARU: status Supported (centang hijau) */
+.archs-table .arch-status--yes {
+  color: var(--success);
+}
+
+/* BARU: status Not Supported (silang merah) — ditampilkan untuk arch yang
+   TIDAK ada di pkg.archs agar pengguna tahu arch mana yang sengaja
+   diabaikan, alih-alih menganggap "mungkin tak tercatat". */
+.archs-table .arch-status--no {
+  color: var(--fail);
+  opacity: 0.85;
 }
 
 @media (max-width: 768px) {
@@ -812,3 +826,58 @@ footer {
     display: none;
   }
 }
+
+/* ============ DETAIL: TABEL DEPENDENCY (BARU) ============ */
+/* Tabel daftar depends / hostmakedepends / makedepends di halaman detail.
+   - Kolom "Type" memakai font mono (konsisten dengan label Void).
+   - Kolom "Packages" berisi badge pill per dependency; daftar kosong
+     ditampilkan "None" redup agar jelas memang tidak ada, bukan data
+     hilang.
+   - Tabel menyusut di layar sempit (overflow-x) tanpa merusak layout. */
+.deps-table {
+  min-width: 0;
+}
+
+.deps-table th,
+.deps-table td {
+  padding: 0.6rem 1rem;
+  font-size: 0.85rem;
+  vertical-align: top;
+}
+
+.deps-table .dep-name {
+  font-family: var(--font-code);
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+/* Bungkus daftar badge agar wrap rapi, bukan melebar ke samping tanpa henti */
+.deps-table .dep-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: flex-start;
+  white-space: normal;
+  min-width: 200px;
+}
+
+.dep-badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  background: rgba(71, 128, 97, 0.12);
+  color: var(--primary);
+  border: 1px solid rgba(71, 128, 97, 0.35);
+  border-radius: 99px;
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+/* Tanda "None" untuk kategori dependency yang kosong */
+.dep-none {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-style: italic;
+} 
